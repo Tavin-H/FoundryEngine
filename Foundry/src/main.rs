@@ -123,7 +123,7 @@ struct WinitApp {
     //instance: Option<ash::Instance>,
 }
 
-impl ApplicationHandler for HelloTriangleApp {
+impl ApplicationHandler for FoundryApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         //First Frame
         let Some(window) = &self.window else {
@@ -303,7 +303,7 @@ fn print_cstring_as_i8(c_string: &CString, size: i8) {
 
 //Vulkan app struct that ties everything together (winit, vulkan, and game engine stuff in the
 //future)
-struct HelloTriangleApp {
+struct FoundryApp {
     window: Option<Window>,
     size: winit::dpi::LogicalSize<f64>,
     event_loop: Option<EventLoop<()>>,
@@ -318,10 +318,9 @@ struct HelloTriangleApp {
     window_resized: bool,
     frame_count: u64,
     fps: f32,
-
     timer: f32,
 }
-impl Default for HelloTriangleApp {
+impl Default for FoundryApp {
     fn default() -> Self {
         let delegator = Delagator::new(
             VulkanContext::new(),
@@ -359,7 +358,7 @@ struct QueueFamilyIndices {
     present_family: u32,
 }
 
-impl HelloTriangleApp {
+impl FoundryApp {
     fn init(&mut self) {}
     fn run(&mut self, window_width: f64, window_height: f64) {
         self.size = winit::dpi::LogicalSize::new(window_width, window_height);
@@ -442,7 +441,7 @@ fn main() {
         ..Default::default()
     };
 
-    let mut app: HelloTriangleApp = HelloTriangleApp {
+    let mut app: FoundryApp = FoundryApp {
         rising: false,
         rising2: true,
         running: false,

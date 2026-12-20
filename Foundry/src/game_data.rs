@@ -25,7 +25,6 @@ pub struct GameContext {
     pub delta_time: f32,
     pub time: TimeData,
     pub game_active: bool,
-    pub game_objects: Vec<GameObject>,
 }
 
 impl Default for GameContext {
@@ -36,7 +35,6 @@ impl Default for GameContext {
             delta_time: 0.0,
             time: TimeData { delta_time: 0.0 },
             game_active: false,
-            game_objects: Vec::new(),
         }
     }
 }

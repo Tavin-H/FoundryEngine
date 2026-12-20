@@ -313,7 +313,7 @@ pub fn test() {
     let mut yaml_serializer = YamlSerializer::new();
     test.serialize(&mut yaml_serializer);
     //yaml_serializer.write("test_scene");
-    yaml_serializer.read("test_scene");
+    //yaml_serializer.read("test_scene");
 
     //let test: SerializerNode = 4.0.serialize(&mut yaml_serializer);
 }
