@@ -406,12 +406,8 @@ impl Delagator {
             panic!();
         };
         let render_batches = self.ecs_world.get_render_batches();
-        self.vulkan_context.draw_frame(
-            &self.game_context.game_objects,
-            render_batches,
-            ui_context,
-            window,
-        );
+        self.vulkan_context
+            .draw_frame(render_batches, ui_context, window);
     }
 
     pub fn check_ui_state(&mut self) {

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 
 use foundry_derive::SerializeComponent;
@@ -39,6 +40,7 @@ pub trait Serializer {
 pub trait Deserializer {
     fn deserialize(&mut self, read_path: &'static str) {} // Change
     fn read(&mut self, read_path: &'static str) {}
+    fn deserialize_comonent(&mut self) {}
 }
 
 pub struct YamlSerializer {
@@ -64,7 +66,7 @@ struct DocumentBuilder {
     //Object only
     components: Option<Vec<uuid::Uuid>>,
     //Component only
-    data_fields: Option<Vec<(String, SerializerNode)>>,
+    data_fields: Option<HashMap<String, SerializerNode>>,
 }
 impl DocumentBuilder {
     pub fn new(doc_type: DocumentType) -> DocumentBuilder {
@@ -93,26 +95,36 @@ impl DocumentBuilder {
         if matches!(self.doc_type, DocumentType::GameObject) {
             panic!("Tried to add a component data_field to GameObject");
         }
-        self.data_fields.get_or_insert(Vec::new()).push(data_field);
+        self.data_fields
+            .get_or_insert(HashMap::new())
+            .insert(data_field.0, data_field.1);
     }
 }
 
 impl Deserializer for YamlSerializer {
     // Logic:
     // Loop through and make builders for each document
+    // Component has a builder, Object has a builder. Check with match expr
+    // Object is easy because it is consistent data
+    // Component has sub objects that will need derive macro
+    // Hashmap for sub objects
     // Push to list of builders
     // At the end of a loop, build all in list and create tree
+
     fn read(&mut self, read_path: &'static str) {
+        // Make parser from file
         let raw_path = format!("scenes/{read_path}.yaml");
         let full_path = std::path::Path::new(&raw_path);
-        let mut builders: Vec<DocumentBuilder> = Vec::new();
-        let mut builder_index = 0;
-
         let Ok(contents) = fs::read_to_string(full_path) else {
             panic!("Uh oh");
         };
         let mut parser = Parser::new(contents.chars());
+
+        //Declare builder vars
+        let mut builders: Vec<DocumentBuilder> = Vec::new();
+        let mut builder_index = 0;
         let mut parsing_object: Option<DocumentBuilder> = None;
+
         while let Ok((event, marker)) = parser.next_token() {
             if event == Event::StreamEnd {
                 panic!("end of file");
@@ -143,14 +155,14 @@ impl Deserializer for YamlSerializer {
                 println!("{}", name);
             } else if let Event::MappingStart(anchor_id, optional_tag) = event {
                 if let Some(tag) = optional_tag {
+                    //Component
+                    println!("Found object mapping");
+                    println!("found tag: {}", tag.suffix);
                     let Some(ref mut builder) = parsing_object else {
                         // feild
                         continue;
                     };
                     builder.set_local_file_id(Uuid::parse_str(&format!("{:?}", tag)).unwrap());
-                    //Component
-                    println!("Found object mapping");
-                    println!("found tag: {}", tag.suffix);
                 }
                 println!("Found data mapping");
                 continue;
@@ -214,8 +226,11 @@ impl Serializer for YamlSerializer {
 pub trait Serialize {
     fn serialize(&self, serializer: &mut impl Serializer) -> SerializerNode;
 }
+pub trait Deserialize {
+    //Takes a serializer node of either Object or Component
+    fn deserialize(node: &SerializerNode) -> Self;
+}
 
-pub trait DeSerialize {}
 // Serializer AST
 #[derive(Debug)]
 pub enum SerializerNode {
@@ -232,7 +247,7 @@ pub enum SerializerNode {
         foundry_type_id: u64,
         local_file_id: Uuid,
         f_name: String, // Mainly for manual scene file editing
-        data_fields: Vec<(String, SerializerNode)>, // A Struct node
+        data_fields: HashMap<String, SerializerNode>, // A Struct node
     },
 
     // Custom data types
@@ -299,6 +314,68 @@ impl_serialize!(f64, float);
 impl_serialize!(String, string);
 impl_serialize!(bool, bool);
 
+// Deserialize Macros
+macro_rules! impl_deserialize {
+    ($base_type: ty, int) => {
+        impl Deserialize for $base_type {
+            fn deserialize(node: &SerializerNode) -> Self {
+                let SerializerNode::Integer(val) = node else {
+                    panic!("Node is not the right type");
+                };
+                *val as $base_type
+            }
+        }
+    };
+    ($base_type: ty, float) => {
+        impl Deserialize for $base_type {
+            fn deserialize(node: &SerializerNode) -> Self {
+                let SerializerNode::Float(val) = node else {
+                    panic!("Node is not the right type");
+                };
+                *val as $base_type
+            }
+        }
+    };
+    ($base_type: ty, string) => {
+        impl Deserialize for $base_type {
+            fn deserialize(node: &SerializerNode) -> Self {
+                let SerializerNode::String(val) = node else {
+                    panic!("Node is not the right type");
+                };
+                val.clone()
+            }
+        }
+    };
+    ($base_type: ty, bool) => {
+        impl Deserialize for $base_type {
+            fn deserialize(node: &SerializerNode) -> Self {
+                let SerializerNode::Bool(val) = node else {
+                    panic!("Node is not the right type");
+                };
+                val.clone()
+            }
+        }
+    };
+}
+
+impl_deserialize!(i8, int);
+impl_deserialize!(i16, int);
+impl_deserialize!(i32, int);
+impl_deserialize!(i64, int);
+
+impl_deserialize!(u8, int);
+impl_deserialize!(u16, int);
+impl_deserialize!(u32, int);
+impl_deserialize!(u64, int);
+
+// Floats
+impl_deserialize!(f32, float);
+impl_deserialize!(f64, float);
+
+// Others
+impl_deserialize!(String, string);
+impl_deserialize!(bool, bool);
+
 #[derive(SerializeComponent)]
 pub struct TestStruct {
     thing: f32,
@@ -311,7 +388,7 @@ pub fn test() {
         test: 3,
     };
     let mut yaml_serializer = YamlSerializer::new();
-    test.serialize(&mut yaml_serializer);
+    //test.serialize(&mut yaml_serializer);
     //yaml_serializer.write("test_scene");
     //yaml_serializer.read("test_scene");
 

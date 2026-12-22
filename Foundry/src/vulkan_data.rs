@@ -406,7 +406,6 @@ fn create_image(
         usage: usage,
         sharing_mode: vk::SharingMode::EXCLUSIVE,
         samples: vk::SampleCountFlags::TYPE_1,
-
         ..Default::default()
     };
     unsafe {
@@ -2421,7 +2420,7 @@ impl VulkanContext {
         let Some(instance) = &self.instance else {
             panic!("No instance when calling create_texture_image");
         };
-        let path_name = "textures/viking_room.png";
+        let path_name = "textures/sunset.jpg";
         let path = Path::new(path_name);
         let (mut height, mut width) = (0, 0);
         let mut image_size: vk::DeviceSize = 0;
@@ -2981,7 +2980,6 @@ impl VulkanContext {
         pipeline_layout: vk::PipelineLayout,
         descriptor_sets: &Vec<vk::DescriptorSet>,
         current_frame: usize,
-        gameobjects: &Vec<GameObject>,
         ui_renderer: &mut Renderer,
         ui_context: &mut imgui::Context,
         ui_render_pass: vk::RenderPass,
@@ -3182,7 +3180,6 @@ impl VulkanContext {
 
     pub fn draw_frame(
         &mut self,
-        gameobjects: &Vec<GameObject>,
         render_batches: Vec<(&[Transform], &[MeshAllocation])>,
         ui_context: &mut imgui::Context,
         window: &Window,
@@ -3293,7 +3290,6 @@ impl VulkanContext {
                 pipeline_layout,
                 &self.descriptor_sets,
                 current_frame,
-                gameobjects,
                 ui_renderer,
                 ui_context,
                 ui_render_pass,
